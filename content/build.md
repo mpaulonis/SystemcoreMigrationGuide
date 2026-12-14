@@ -8,7 +8,7 @@ Use the official importer to generate the Systemcore build in a separate directo
 2. In the Alpha 8 WPILib extension, import the 2026 project into a new directory, choose Systemcore, and confirm the team number. Re-add vendordeps using compatible definitions. The official release notes require this import path for 2026 and Alpha 6 or earlier. [WPILib Alpha 8 release](https://github.com/wpilibsuite/allwpilib/releases/tag/v2027.0.0-alpha-8)
 3. Keep the generated output as a reference. Bring the wrapper scripts, wrapper JAR and properties, settings, preferences, editor settings, and platform sections of the build onto the migration branch as one reviewed set. Preserve the repository's Git history. Review every importer source edit and look for duplicate entry points.
 4. Restore custom behavior one block at a time. Check each plugin against Gradle 9 and Java 25. Resolve configuration first, then Java dependencies and processors, then native launch and deployment.
-5. Compare the reconciled build with both inputs. For example, the importer changed a telemetry key and a test in this case study. The port kept the original key and assertion.
+5. Compare the reconciled build with both inputs. Review any importer change to telemetry keys or test expectations against your existing dashboard and logging contracts.
 
 ```powershell Compare the 2026 build with the generated output
 git diff --no-index -- .\build.gradle ..\Robot-Alpha8-Import\build.gradle
@@ -18,11 +18,9 @@ git diff --no-index -- .\gradle\wrapper\gradle-wrapper.properties ..\Robot-Alpha
 
 In this comparison, `git diff --no-index` exits with status 1 when it finds differences. After reconciling, compare your branch against the saved 2026 commit with `git diff <baseline> -- build.gradle settings.gradle gradle .wpilib .vscode vendordeps`.
 
-The complete case-study files are bundled for offline comparison. [2026 build.gradle](evidence/build-2026.gradle.txt) · [Alpha 8 build.gradle](evidence/build-alpha8.gradle.txt) · [Exact build, settings, wrapper and preferences diff](evidence/build-2026-to-alpha8.diff.txt)
-
 ## Wrapper, JDK, and plugin resolution {#toolchain}
 
-| Item | 2026 example | Tested Alpha 8 port |
+| Item | 2026 example | Alpha 8 example |
 | --- | --- | --- |
 | GradleRIO plugin | `edu.wpi.first.GradleRIO` `2026.2.1` | `org.wpilib.GradleRIO` `2027.0.0-alpha-8` |
 | Gradle wrapper | 8.11 | 9.4.1 from the generated project |
@@ -44,7 +42,7 @@ java {
 }
 ```
 
-Check `gradlew --version` from the same shell or CI runner that will build the robot. The Gradle JVM and the Java source/target fields solve different problems. On the worked Windows installation the bundled JDK sits under `C:\Users\Public\wpilib\2027_alpha7\jdk`. The directory and `projectYear` retain the `2027_alpha7` label, while the resolved GradleRIO and WPILib artifacts are Alpha 8. Preserve the generated OS-aware lookup in `settings.gradle` and adapt your CI JDK and caches. Keep plugin repositories in `pluginManagement.repositories` and regular dependency repositories where your build resolves libraries. Adding a library's Maven URL in the wrong place often leaves resolution failures unchanged.
+Check `gradlew --version` from the same shell or CI runner that will build the robot. The Gradle JVM and the Java source/target fields solve different problems. On Windows the bundled JDK may sit under `C:\Users\Public\wpilib\2027_alpha7\jdk`. The directory and `projectYear` retain the `2027_alpha7` label, while the resolved GradleRIO and WPILib artifacts are Alpha 8. Preserve the generated OS-aware lookup in `settings.gradle` and adapt your CI JDK and caches. Keep plugin repositories in `pluginManagement.repositories` and regular dependency repositories where your build resolves libraries. Adding a library's Maven URL in the wrong place often leaves resolution failures unchanged.
 
 ## Systemcore target and deployment {#systemcore-target}
 
@@ -82,7 +80,7 @@ deploy {
 def deployArtifact = deploy.targets.systemcore.artifacts.wpilibJava
 ```
 
-`deleteOldFiles = false` is the accepted project's static asset policy. If your 2026 build used `true`, decide explicitly whether to preserve that behavior in the correct destination directory. Inspect old deploy contents during the disabled hardware check, especially stale autonomous selections. Audit custom targets, host overrides, deploy filters, copy tasks, and on-robot paths independently from WPILib's classpath.
+With `deleteOldFiles = false`, files removed from the project can remain on the robot. Choose explicitly whether to retain or delete stale files in the static asset destination. Inspect old deploy contents during the disabled hardware check, especially stale autonomous selections. Audit custom targets, host overrides, deploy filters, copy tasks, and on-robot paths independently from WPILib's classpath.
 
 ## Application wiring and archives {#application}
 
@@ -100,7 +98,7 @@ wpi.java.configureTestTasks(test)
 
 `deployArtifact.configureApplication` selects the main Java feature's ordinary JAR, runtime classpath, and configured main class. The installed artifact deploys the JAR and runtime libraries as separate classpath files. `wpi.java.configureApplication` configures the application's `run` task and simulation support. `configureTestTasks` prepares the test JVM and native libraries. Keep all three and set `application.mainClass` to the fully qualified class the importer expects.
 
-Remove the old `GradleRIOPlugin.javaManifest(...)` and the `jar { from { configurations.runtimeClasspath ... zipTree(...) } }` block used for normal deployment. The application model already supplies the runtime libraries. Reapply team-owned resources such as source backups or build metadata to the intended artifact. A separately named `shadowJar` is useful when you also distribute a standalone archive. In this example Shadow 9.3.0 merges service files, retains the backup content, and adds its own manifest. Keep its output separate from the ordinary GradleRIO deployment JAR, and check your external archive consumers independently.
+Remove the old `GradleRIOPlugin.javaManifest(...)` and the `jar { from { configurations.runtimeClasspath ... zipTree(...) } }` block used for normal deployment. The application model already supplies the runtime libraries. Reapply team-owned resources such as source backups or build metadata to the intended artifact. A separately named `shadowJar` is useful when you also distribute a standalone archive. A Shadow archive can merge service files and keep a separate manifest and any optional backup content. Keep its output separate from the ordinary GradleRIO deployment JAR, and check your external archive consumers independently.
 
 The installed Alpha 8 source builds deploy JVM arguments from the artifact's `jvmArgs` list and desktop arguments from the application/run configuration. Audit custom arguments at each entry point. Treat Java compiler options, test properties, desktop launch flags, and robot JVM flags as separate settings.
 
@@ -108,7 +106,7 @@ The installed Alpha 8 source builds deploy JVM arguments from the artifact's `jv
 
 Place compatible definitions in `vendordeps/`, including the matching `CommandsV2.json` for this lifecycle. Check the Java and JNI coordinates, desktop OS and architecture, and Systemcore platform in the JSON. AprilTag and CameraServer were separate bundled definitions here, and Photon simulation needed CameraServer. Avoid declaring old and new variants of a vendor under different JSON filenames. Record exact resolved artifacts along with the version shown by each JSON.
 
-```groovy Alpha 8 dependency configurations from the accepted build
+```groovy Example Alpha 8 dependency configurations
 dependencies {
     annotationProcessor wpi.java.deps.wpilibAnnotations()
     implementation wpi.java.deps.wpilib()
@@ -133,7 +131,7 @@ wpi.sim.addGui().defaultEnabled = true
 wpi.sim.addDriverstation()
 ```
 
-Desktop debug/release selection belongs to `wpi.java.runSimWithDebugJni`. Robot JNI selection belongs to `debugJni` on the Java deploy artifact. The accepted port selected release JNI because its matching AdvantageKit Windows debug archive was unavailable. Keep debug declarations from the generated template and select a native variant that is actually published. A Java dependency report establishes classpath resolution. Independently verify native extraction and real launch. For custom `JavaExec` probes that load hardware, follow the installed GradleRIO setup for extraction, `java.library.path`, the OS library search path, and JVM options. This port's Windows REV discovery required the native directory in `PATH` too.
+Desktop debug/release selection belongs to `wpi.java.runSimWithDebugJni`. Robot JNI selection belongs to `debugJni` on the Java deploy artifact. Use release JNI if a matching vendor debug archive is unavailable. Keep debug declarations from the generated template and select a native variant that is actually published. A Java dependency report establishes classpath resolution. Independently verify native extraction and real launch. For custom `JavaExec` probes that load hardware, follow the installed GradleRIO setup for extraction, `java.library.path`, the OS library search path, and JVM options. On Windows, REV driver discovery can also require the native directory in `PATH`.
 
 ## Recover team-specific customizations {#customizations}
 
@@ -145,9 +143,9 @@ Desktop debug/release selection belongs to `wpi.java.runSimWithDebugJni`. Robot 
 | JUnit and test options | Restore `useJUnitPlatform()`, test dependencies, extensions, properties, and any nonstandard test source set. Keep GradleRIO test configuration. | `test` executes actual tests and tests that touch HAL find their natives. |
 | `replayWatch` and custom `JavaExec` tasks | Restore entry point and runtime classpath. Give hardware-touching tasks the native/JVM configuration they require. | Test replay against a compatible log and check where output is written. |
 | Build provenance | Restore `gversion` and make compilation depend on its generated metadata task. Keep the existing metadata consumers. | Inspect generated `BuildConstants` and verify metadata in the log. |
-| Spotless | Upgrade the plugin for the new toolchain. Restore the file scopes and formatting configuration. This robot made formatting opt-in and removed it from `compileJava`. | Run `spotlessCheck` separately. Check that builds leave sources alone apart from deliberate generated files. |
-| Lombok / FreeFair | Check Java 25 support for the exact processor version. The original processor failed here and the team replaced its one generated getter with an explicit method. | Check the expected API after switching the plugin version or replacing generated code. |
-| Deployment metadata and automation | Audit actions tied to `deploy`, project names, scripts, CI entry points, and archives. This example retired an event-branch auto-commit side effect. | Run a dry task graph and check staged file locations before any robot deployment. |
+| Spotless | Upgrade the plugin for the new toolchain. Restore the file scopes and formatting configuration. If formatting should be opt-in, remove the formatting task dependency from `compileJava`. | Run `spotlessCheck` separately. Check that builds leave sources alone apart from deliberate generated files. |
+| Lombok / FreeFair | Check Java 25 support for the exact processor version. If an incompatible processor generates only a small amount of code, consider writing the equivalent methods explicitly. | Check the expected API after switching the plugin version or replacing generated code. |
+| Deployment metadata and automation | Audit actions tied to `deploy`, project names, scripts, CI entry points, and archives. Review any build tasks that create commits or otherwise modify the working tree. | Run a dry task graph and check staged file locations before any robot deployment. |
 | JPMS and custom JVM flags | Start with the importer’s settings. Review any `module-info.java` and custom launch flags alongside vendor support. | Exercise `test`, `run`, and the distinct deployed launch configuration. |
 
 ```groovy Match the AdvantageKit processor to its runtime vendordep
@@ -176,4 +174,4 @@ dependencies {
 
 On Linux or macOS use `./gradlew`. A failure during `help` points to configuration or plugin resolution. A failed Java resolution report points to repositories or artifacts. A successful `compileJava` followed by `UnsatisfiedLinkError` during `run` points to native loading or simulator initialization. Alpha 8 still registers `simulateJava` as a task that throws a migration error. Replace it with `run` in shell scripts, VS Code launch tasks, and CI.
 
-Read the complete [2026 build](https://github.com/mpaulonis/RobotFull2027From2026/blob/0ca608882a9812e30d472bb3d67fc5360f59f7b8/build.gradle) and [accepted Alpha 8 build](https://github.com/mpaulonis/RobotFull2027From2026/blob/c197e29/build.gradle) alongside these excerpts. The installed `GradleRIO-2027.0.0-alpha-8-sources.jar` provides the exact behaviors of `WPIJavaExtension` and `WPILibJavaArtifact`.
+The installed `GradleRIO-2027.0.0-alpha-8-sources.jar` provides the exact behaviors of `WPIJavaExtension` and `WPILibJavaArtifact`.

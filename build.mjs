@@ -184,7 +184,7 @@ ${home ? '<div class="home-paths">' + article + '</div>'
 
 mkdirSync('dist', { recursive: true });
 const output = new Map(pages.map(([slug]) => [slug + '.html', makePage(slug)]));
-const assets = ['style.css', 'lookup.js', 'evidence/build-2026.gradle.txt', 'evidence/build-alpha8.gradle.txt', 'evidence/build-2026-to-alpha8.diff.txt'];
+const assets = ['style.css', 'lookup.js'];
 for (const [file, html] of output) {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
   if (ids.length !== new Set(ids).size) throw new Error('Duplicate anchors in ' + file);
@@ -199,6 +199,5 @@ for (const [file, html] of output) {
   }
   writeFileSync('dist/' + file, html);
 }
-mkdirSync('dist/evidence', { recursive: true });
 for (const asset of assets) copyFileSync(asset, 'dist/' + asset);
 console.log('Built ' + output.size + ' pages and ' + lookupIds.size + ' lookup entries. Local links and anchors checked.');

@@ -15,23 +15,7 @@ A clean build demonstrates that the migrated project resolves and compiles. Desk
 .\gradlew.bat run
 ```
 
-Run recorded acceptance commands at the commit for which they were written. The Alpha 8 snapshot has its own Commands v2 checks. The current repository's `tools/migration/acceptance.gradle` targets the later Commands v3 and BLine software and verifies a different dependency set. [Alpha 8 verification record and commands](https://github.com/mpaulonis/RobotFull2027From2026/blob/c197e29/docs/2027-migration/working/alpha8-upgrade-plan.md#checkpoint-5-results---2026-11-18)
-
-## What the example verified {#case-study}
-
-| Scope | Historical Alpha 8 acceptance on `c197e29` |
-| --- | --- |
-| Build | Normal clean build and packaging, 62 tests passed |
-| SIM | Disabled, autonomous, teleop, Utility, virtual controls, moving auto pose reset and cancel, asset construction, and alliance flipping |
-| REPLAY | Production robot consumed a generated full SIM log through EOF and wrote a separate replay log |
-| Driver Station and dashboards | Physical axes and representative buttons checked with the tested controller transport, plus Elastic and AdvantageScope checked on desktop |
-| Remaining | Physical Systemcore, firmware, bus and sensor wiring, competition DS/FMS, native steering/filtering, physical vision and rumble, log storage and representative real logs |
-
-Desktop acceptance included controls and replay behavior under the exact pinned versions. It did not qualify the hardware, validate all dashboard widgets, or establish fidelity for every simulated mechanism.
-
-## Rerun for this guide
-
-On December 14, 2026, a fresh archive of `c197e29` passed `gradlew --offline clean build` with all 62 tests. The archived `checkpoint5Acceptance` and `checkpoint5Replay` tasks also passed. SIM exercised the enabled and disabled transitions, moving autonomous reset and cancel, virtual controls, and the sustained loop. Startup overrun warnings appeared. The later 3,391-sample timing soak recorded zero cycles above 20 ms, and replay produced a separate output WPILOG.
+Record the exact versions and commands used for your own verification. Desktop results can establish software behavior, while hardware tests establish wiring, firmware, sensor, and mechanism behavior.
 
 ## Physical bring-up {#physical}
 

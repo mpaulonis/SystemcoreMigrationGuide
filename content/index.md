@@ -1,6 +1,6 @@
 # Migrate a 2026 FRC Java robot to Systemcore
 
-An ordered migration guide and a searchable reference for WPILib 2027 Alpha 8. Follow a working Commands v2 port from a 2026 roboRIO project through a clean build, desktop simulation, and replay.
+An ordered migration guide and a searchable reference for WPILib 2027 Alpha 8. Follow the Commands v2 migration workflow from a 2026 roboRIO project through a clean build, desktop simulation, and replay.
 
 ## Work through the migration
 
@@ -13,12 +13,12 @@ An ordered migration guide and a searchable reference for WPILib 2027 Alpha 8. F
 ## Look up a breaking change
 
 - [API and error lookup](lookup.html). Search a 2026 class or a fragment such as `simulateJava`, `roborioDebug`, `SwerveModuleState`, or `SmartDashboard`.
-- [Exact versions and source evidence](sources.html). Find the tested vendor pins, the before-and-after commits, and the original workshop materials.
-- [Commands v3 Field Guide](https://github.com/mpaulonis/CommandsV3FieldGuide). Use this companion when you choose to migrate command frameworks.
+- [Versions and sources](sources.html). Find reference dependency versions, public documentation, and the Systemcore workshop.
+- [WPILib’s Commands v3 migration guide](https://docs.wpilib.org/en/latest/docs/software/commandbased/commands-v3/migration-guide.html). Use it when you choose to migrate command frameworks.
 
-## What this example covers
+## What this guide covers
 
-The worked example uses Alpha 8 with Commands v2 and AdvantageKit `LoggedRobot`. Teams using `TimedRobot` can follow the same platform workflow with their own startup and logging configuration. The example successfully ran on desktop with its pinned PathPlanner Java alpha. The current robot subsequently moved to BLine, OpModes, and Commands v3. The example's desktop results apply to the recorded checkpoint, and physical Systemcore qualification remains separate.
+This guide focuses on Alpha 8 with Commands v2 and the `TimedRobot` or `LoggedRobot` lifecycle. Use the verification checklist to assess your own desktop and hardware results.
 
 ## Before changing code
 
